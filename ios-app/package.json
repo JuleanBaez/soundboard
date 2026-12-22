@@ -1,0 +1,14 @@
+{
+  "name": "soundboard-ios",
+  "private": true,
+  "scripts": {
+    "web": "rm -rf www && mkdir www && cp ../index.html ../manifest.webmanifest ../*.png www/",
+    "sync": "npm run web && cap sync ios",
+    "open": "cap open ios"
+  },
+  "dependencies": {
+    "@capacitor/cli": "^9.2.0",
+    "@capacitor/core": "^9.2.0",
+    "@capacitor/ios": "^9.2.0"
+  }
+}
