@@ -2,3 +2,4 @@ Code.gs
 backup-old-apps-script/
 ios-app/node_modules/
 ios-app/www/
+ios-app/ios/App/CapApp-SPM/symlinks/
