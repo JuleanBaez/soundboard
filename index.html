@@ -227,7 +227,7 @@
     body.editing .photo .badge { display: block; }
     .board[data-size="24"] .photo .badge { right: -4%; bottom: -4%; padding: 0 5px; font-size: 11px; border-width: 2px; }
 
-    /* pad colours: a pad follows the board's pink and blue pattern unless it was given its own */
+    /* pad colors: a pad follows the board's pink and blue pattern unless it was given its own */
     .c-pink { --pad: var(--pink); --pad-on: var(--pink-on); }
     .c-blue { --pad: var(--blue); --pad-on: var(--blue-on); }
     .c-mint { --pad: #cfeedd; --pad-on: #a5dcc0; }
@@ -235,11 +235,12 @@
     .c-lilac { --pad: #e5dbfb; --pad-on: #cab8f4; }
     .c-peach { --pad: #ffe1cf; --pad-on: #ffc2a0; }
 
-    /* themes swap the board's two colours; a special day wins over the chosen theme */
+    /* themes swap the board's two colors; a special day wins over the chosen theme */
     body.t-strawberry { --pink: #ffd6e2; --pink-on: #ffb3ca; --blue: #fff3da; --blue-on: #ffe3ad; }
     body.t-sunset { --pink: #ffd3ba; --pink-on: #ffb48e; --blue: #e6d5ff; --blue-on: #cdb2fb; }
     body.t-mint { --pink: #cdeedd; --pink-on: #a3dcc0; --blue: #ead9cb; --blue-on: #d8bda6; }
     body.t-ocean { --pink: #c5eef0; --pink-on: #97dde1; --blue: #c3d9fb; --blue-on: #9bc0f5; }
+    body.t-emerald { --pink: #66d19e; --pink-on: #3fba80; --blue: #d9f5e7; --blue-on: #b2e7cd; }
     body.day-valentine { --pink: #ffd0dc; --pink-on: #ffa9c0; --blue: #ffc2cb; --blue-on: #ff9aa8; }
     body.day-birthday { --pink: #fff0b8; --pink-on: #ffe07a; --blue: #ffd6e6; --blue-on: #ffb3cf; }
     body.day-anniversary { --pink: #ffd9e4; --pink-on: #ffb6cb; --blue: #ffeec2; --blue-on: #ffdf8f; }
@@ -622,7 +623,7 @@
 
     <label for="edLabel">button label</label>
     <input class="text" id="edLabel" maxlength="24" placeholder="name it…" autocomplete="off">
-    <div class="swatches" id="edColors" role="group" aria-label="button colour"></div>
+    <div class="swatches" id="edColors" role="group" aria-label="button color"></div>
     <div class="swatches" id="edBursts" role="group" aria-label="what it throws when tapped"></div>
 
     <p class="sound-info" id="edInfo">no sound yet</p>
@@ -724,7 +725,7 @@
     const LOADS = 4;          // sounds downloaded at once
     const COLORS = ['pink', 'blue', 'mint', 'lemon', 'lilac', 'peach'];
     const BURSTS = [['', '♥'], ['stars', '★'], ['paws', '🐾'], ['kisses', '💋']]; // what a pad throws when tapped
-    const THEMES = [['', 'pink & blue'], ['strawberry', 'strawberry milk'], ['sunset', 'sunset'], ['mint', 'mint choc'], ['ocean', 'ocean']];
+    const THEMES = [['', 'pink & blue'], ['strawberry', 'strawberry milk'], ['sunset', 'sunset'], ['mint', 'mint choc'], ['ocean', 'ocean'], ['emerald', 'emerald green']];
     const CONFETTI = ['#ff9fc0', '#8fbdf0', '#ffe27a', '#a5dcc0', '#cab8f4'];
     const KEYS = '1234567890qwertyuiopasdf'; // the keyboard key for each pad
     const FX = [ // the voices a sound can play in
@@ -778,7 +779,7 @@
     let deviceId = store.get('id');
     if (!deviceId) { deviceId = Math.random().toString(36).slice(2) + Date.now().toString(36); store.set('id', deviceId); }
     let stamp = '';       // the server's stamp of the board as drawn; a different one means something changed
-    let theme = '';       // the colours both phones use
+    let theme = '';       // the colors both phones use
     let days = [];        // birthdays and the anniversary: [{ kind, name, md }]
     let occasion = null;  // the special day it is today, if any
     let combo = null;     // sounds being strung into one: { list, placing }
@@ -852,7 +853,7 @@
     }
 
     // ---------- device cache ----------
-    // Clips (and the centre photo) are kept on the phone so the board doesn't download them each time it opens.
+    // Clips (and the center photo) are kept on the phone so the board doesn't download them each time it opens.
     // A kept clip is only used while its version still matches the server's.
     let dbPromise = null;
     function db() {
@@ -1801,7 +1802,7 @@
     function renderSettings() {
       renderSolo();
       renderLock();
-      els.themeBtn.textContent = '🎨 colours: ' + THEMES.find(([name]) => name === theme)[1];
+      els.themeBtn.textContent = '🎨 colors: ' + THEMES.find(([name]) => name === theme)[1];
       els.nameBtn.textContent = '👤 your name: ' + (me || 'not set');
       els.daysBtn.textContent = '🎂 special days' + (days.length ? ' (' + days.length + ')' : '');
       els.fxToggle.textContent = '🎙 voice button: ' + (fxShown ? 'shown' : 'hidden');
@@ -1871,7 +1872,7 @@
         theme = was;
         dressUp();
         renderSettings();
-        els.settingsMsg.textContent = 'couldn’t change the colours: ' + errText(e);
+        els.settingsMsg.textContent = 'couldn’t change the colors: ' + errText(e);
       }
       els.themeBtn.disabled = false;
     });
@@ -1986,7 +1987,7 @@
       submit: async (note) => { showNote((await write('setNote', { note })).note); },
     }));
 
-    let photoV = '';      // version of the centre photo showing: '' is the cats, null is unknown after a failed load
+    let photoV = '';      // version of the center photo showing: '' is the cats, null is unknown after a failed load
     let photoUrl = null;
     function setPhotoSrc(blob) {
       if (photoUrl) URL.revokeObjectURL(photoUrl);
@@ -2015,7 +2016,7 @@
 
     function changePhoto() {
       ask({
-        title: 'centre photo', hint: 'pick any picture. both phones will show it.', input: false, ok: 'choose a photo',
+        title: 'center photo', hint: 'pick any picture. both phones will show it.', input: false, ok: 'choose a photo',
         alt: photoV ? { text: 'back to the cats', run: () => savePhoto(null) } : null,
         submit: () => { els.photoFile.click(); },
       });
@@ -2115,7 +2116,7 @@
     // ---------- editor ----------
     let current = -1;     // pad being edited
     let pending = null;   // new sound not saved yet: { samples, from, to } is the part picked, clip its buffer and wav
-    let edColor = '';     // colour picked in the editor, '' follows the board
+    let edColor = '';     // color picked in the editor, '' follows the board
     let edBurst = '';     // what the pad throws, '' is hearts
     let drag = null;      // end of the new sound being dragged: 'from' or 'to'
     let preview = null;
@@ -2131,7 +2132,7 @@
       b.className = 'swatch ' + (name ? 'c-' + name : 'auto');
       b.dataset.color = name;
       b.textContent = name ? '' : 'auto';
-      b.setAttribute('aria-label', name || 'follow the board’s colours');
+      b.setAttribute('aria-label', name || 'follow the board’s colors');
       els.colors.append(b);
     });
     BURSTS.forEach(([name, glyph]) => {
