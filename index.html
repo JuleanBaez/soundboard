@@ -3,8 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#25222d" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#ffffff" id="themeColor">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="soundboard">
@@ -17,7 +16,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600&display=swap" rel="stylesheet">
   <style>
     :root {
-      color-scheme: light dark;
+      color-scheme: light;
       --bg: #fff;
       --text: #1c1b20;      /* writing on the page */
       --ink: #1c1b20;       /* outlines and shadows */
@@ -35,21 +34,21 @@
       --veil: rgba(255, 255, 255, .78);
       --vh: 100vh;
     }
-    @media (prefers-color-scheme: dark) {
-      :root {
-        --bg: #25222d;
-        --text: #f5eff8;
-        --ink: #0e0d12;
-        --card: #38343f;
-        --field: #1d1b23;
-        --field-on: #15131a;
-        --dash: #7a7586;
-        --muted: #a8a3b3;
-        --danger: #ff8fb5;
-        --veil: rgba(18, 16, 23, .78);
-      }
-      .photo.cats img { border-radius: 14%; } /* the cats come on a white square */
+    /* dark is a switch in settings, never automatic */
+    :root.dark {
+      color-scheme: dark;
+      --bg: #25222d;
+      --text: #f5eff8;
+      --ink: #0e0d12;
+      --card: #38343f;
+      --field: #1d1b23;
+      --field-on: #15131a;
+      --dash: #7a7586;
+      --muted: #a8a3b3;
+      --danger: #ff8fb5;
+      --veil: rgba(18, 16, 23, .78);
     }
+    .dark .photo.cats img { border-radius: 14%; } /* the cats come on a white square */
     @supports (height: 100svh) { :root { --vh: 100svh; } }
     * { box-sizing: border-box; }
     [hidden] { display: none !important; }
@@ -355,10 +354,10 @@
     .pad .by.mine { background: #8fbdf0; }
     /* a sealed note its sender is still waiting on */
     .pad .mail { position: absolute; top: calc(var(--badge) * -.7); left: calc(var(--badge) * -.4); font-size: .95em; }
-    /* guess the sound */
-    .pad.wrong { animation: shake .3s linear; }
-    @keyframes shake { 25% { translate: -5px 0; } 75% { translate: 5px 0; } }
-    .pad.answer { outline: 4px solid var(--text); outline-offset: 3px; }
+    /* edit mode: a pad dragged onto another trades places with it */
+    body.editing .pad { touch-action: none; }
+    .pad.dragging { z-index: 5; animation: none !important; scale: 1.08; opacity: .92; box-shadow: 0 calc(var(--shadow) * 2) 0 var(--ink); }
+    .pad.target { outline: 4px dashed var(--text); outline-offset: 3px; }
 
     .pad .pencil {
       display: none;
@@ -450,7 +449,7 @@
     }
     .chip[aria-pressed="true"] { background: var(--pink); color: var(--on-pad); }
     .main-row { display: flex; gap: 10px; }
-    body.editing #fxBtn, body.editing #guessBtn { display: none; }
+    body.editing #fxBtn { display: none; }
     .status { min-height: 1.3em; margin: 0; color: var(--muted); font-size: 15px; text-align: center; }
     .status button {
       padding: 0 4px;
@@ -535,6 +534,8 @@
     dialog label.check { display: flex; align-items: center; gap: 8px; margin: 10px 0 0; font-size: 15px; color: var(--text); }
     .rows { display: flex; flex-direction: column; gap: 10px; }
     .rows .chip { padding: 10px 14px; text-align: left; border-radius: 16px; }
+    .rows.two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .rows.two .chip { padding: 9px 10px; }
     .day { display: flex; align-items: center; gap: 6px; margin-bottom: 10px; }
     .day span { flex: 0 0 5.2em; font-size: 14px; color: var(--muted); }
     .day .text { min-width: 0; padding: 8px 8px; font-size: 15px; border-radius: 12px; }
@@ -610,7 +611,6 @@
       </div>
       <div class="main-row">
         <button type="button" class="btn round" id="fxBtn">♪</button>
-        <button type="button" class="btn round" id="guessBtn" aria-label="guess the sound">🎲</button>
         <button type="button" class="btn" id="editToggle">✎ edit sounds</button>
       </div>
       <p class="status" id="status" role="status" aria-live="polite"></p>
@@ -671,11 +671,23 @@
       <button type="button" class="chip" id="nameBtn"></button>
       <button type="button" class="chip" id="daysBtn"></button>
       <button type="button" class="chip" id="lockBtn"></button>
+      <button type="button" class="chip" id="fxToggle"></button>
+      <button type="button" class="chip" id="darkToggle"></button>
     </div>
     <p class="msg" id="settingsMsg" role="status" aria-live="polite"></p>
     <div class="footer">
       <span class="spacer"></span>
       <button type="button" class="btn primary" id="settingsDone">done</button>
+    </div>
+  </dialog>
+
+  <dialog id="voices">
+    <h2 tabindex="-1" autofocus>voices</h2>
+    <p class="hint">every sound plays in the voice you pick, on this phone only.</p>
+    <div class="rows two" id="voiceList"></div>
+    <div class="footer">
+      <span class="spacer"></span>
+      <button type="button" class="btn quiet" id="voicesDone">close</button>
     </div>
   </dialog>
 
@@ -715,7 +727,10 @@
     const THEMES = [['', 'pink & blue'], ['strawberry', 'strawberry milk'], ['sunset', 'sunset'], ['mint', 'mint choc'], ['ocean', 'ocean']];
     const CONFETTI = ['#ff9fc0', '#8fbdf0', '#ffe27a', '#a5dcc0', '#cab8f4'];
     const KEYS = '1234567890qwertyuiopasdf'; // the keyboard key for each pad
-    const FX = [['normal', '♪'], ['squeaky', '🐭'], ['deep', '🐻'], ['backwards', '⏪']];
+    const FX = [ // the voices a sound can play in
+      ['normal', '♪'], ['squeaky', '🐭'], ['deep', '🐻'], ['slow-mo', '🐌'], ['backwards', '⏪'], ['echo', '🏔️'],
+      ['cave', '🦇'], ['robot', '🤖'], ['underwater', '🫧'], ['phone', '☎️'], ['wobbly', '🌀'],
+    ];
     const SNOWY = new Date().getMonth() === 11; // december: snowflakes join the hearts
 
     const $ = (id) => document.getElementById(id);
@@ -756,6 +771,8 @@
     let locked = false;   // the board needs a passphrase to change
     let solo = store.get('solo') === '1'; // a new sound stops the others
     let fx = FX.some(([name]) => name === store.get('fx')) ? store.get('fx') : 'normal';
+    let fxShown = store.get('fxHidden') !== '1'; // the voice button can be put away in settings
+    let dark = store.get('dark') === '1';
     let seen = json('seen', null); // pad -> the sound version this phone has played or saved
     let me = store.get('me') || ''; // this phone's owner, as written on the sounds they add
     let deviceId = store.get('id');
@@ -764,8 +781,6 @@
     let theme = '';       // the colours both phones use
     let days = [];        // birthdays and the anniversary: [{ kind, name, md }]
     let occasion = null;  // the special day it is today, if any
-    let guess = null;     // guess the sound: { answer } while a round is on
-    let streak = 0;
     let combo = null;     // sounds being strung into one: { list, placing }
     let playsOut = {};    // plays of the other person's sounds, waiting for the next ping: pad -> { v, n }
     let playsSeen = json('plays', {}); // pad -> { v, n }: the play count of my sounds I've been told about
@@ -781,7 +796,9 @@
       move: $('edMove'), share: $('edShare'), remove: $('edRemove'), cancel: $('edCancel'), save: $('edSave'),
       board: $('board'), picker: $('sizePicker'), photo: $('photo'), photoImg: document.querySelector('.photo img'),
       photoFile: $('photoFile'), hearts: $('hearts'), noteText: $('noteText'), noteEdit: $('noteEdit'),
-      solo: $('soloToggle'), lock: $('lockBtn'), fx: $('fxBtn'), guess: $('guessBtn'), combo: $('comboBtn'),
+      solo: $('soloToggle'), lock: $('lockBtn'), fx: $('fxBtn'), combo: $('comboBtn'),
+      voices: $('voices'), voiceList: $('voiceList'), voicesDone: $('voicesDone'), fxToggle: $('fxToggle'),
+      darkToggle: $('darkToggle'), themeColor: $('themeColor'),
       bursts: $('edBursts'), sealedRow: $('edSealedRow'), sealed: $('edSealed'), sealedText: $('edSealedText'),
       banner: $('banner'), settings: $('settings'), settingsBtn: $('settingsBtn'), settingsMsg: $('settingsMsg'),
       settingsDone: $('settingsDone'), themeBtn: $('themeBtn'), nameBtn: $('nameBtn'), daysBtn: $('daysBtn'),
@@ -943,17 +960,90 @@
       } catch (e) {}
     }
 
+    // the room a cave voice rings in: two seconds of fading noise, made once
+    let caveRoom = null;
+    function cave(ac) {
+      if (!caveRoom) {
+        const n = Math.round(ac.sampleRate * 2);
+        caveRoom = ac.createBuffer(1, n, ac.sampleRate);
+        const data = caveRoom.getChannelData(0);
+        for (let k = 0; k < n; k++) data[k] = (Math.random() * 2 - 1) * (1 - k / n) ** 3;
+      }
+      return caveRoom;
+    }
+
+    // Wires a sound up for a voice. Returns the node to send on to the speaker, the seconds it keeps ringing
+    // after the sound ends, and the oscillators to switch off once it's over.
+    function voice(ac, src, effect) {
+      const rate = { squeaky: 1.5, deep: 0.72, 'slow-mo': 0.5, underwater: 0.9 }[effect];
+      if (rate) src.playbackRate.value = rate;
+      const gain = (value) => { const g = ac.createGain(); g.gain.value = value; return g; };
+      const filter = (type, hz, q) => { const f = ac.createBiquadFilter(); f.type = type; f.frequency.value = hz; f.Q.value = q; return f; };
+      const hum = (hz) => { const o = ac.createOscillator(); o.frequency.value = hz; o.start(); return o; };
+      if (effect === 'echo') { // the sound, plus copies of itself coming back quieter each time
+        const mix = gain(1), delay = ac.createDelay(1), back = gain(0.42);
+        delay.delayTime.value = 0.24;
+        src.connect(mix);
+        src.connect(delay);
+        delay.connect(back);
+        back.connect(delay);
+        delay.connect(mix);
+        return { out: mix, tail: 2.5, hums: [] };
+      }
+      if (effect === 'cave') {
+        const mix = gain(1), room = ac.createConvolver(), wet = gain(0.7);
+        room.buffer = cave(ac);
+        src.connect(mix);
+        src.connect(room);
+        room.connect(wet);
+        wet.connect(mix);
+        return { out: mix, tail: 2.2, hums: [] };
+      }
+      if (effect === 'robot') { // the volume buzzes up and down 55 times a second
+        const ring = gain(0), buzz = hum(55);
+        buzz.connect(ring.gain);
+        src.connect(ring);
+        return { out: ring, tail: 0, hums: [buzz] };
+      }
+      if (effect === 'underwater') {
+        const muffle = filter('lowpass', 480, 3);
+        src.connect(muffle);
+        return { out: muffle, tail: 0, hums: [] };
+      }
+      if (effect === 'phone') {
+        const thin = filter('bandpass', 1700, 1.4), loud = gain(2.2);
+        src.connect(thin);
+        thin.connect(loud);
+        return { out: loud, tail: 0, hums: [] };
+      }
+      if (effect === 'wobbly') { // the speed sways six times a second
+        const sway = hum(6), depth = gain(0.14);
+        sway.connect(depth);
+        depth.connect(src.playbackRate);
+        return { out: src, tail: 0, hums: [sway] };
+      }
+      return { out: src, tail: 0, hums: [] };
+    }
+
     // Plays a buffer and returns a handle with stop() and loop(). If audio is still locked, it starts once
     // unlocked (unless it was stopped first).
     function startBuffer(buffer, onEnd, effect) {
       const ac = audio();
       const src = ac.createBufferSource();
       src.buffer = effect === 'backwards' ? backwards(buffer) : buffer;
-      if (effect === 'squeaky') src.playbackRate.value = 1.5;
-      if (effect === 'deep') src.playbackRate.value = 0.72;
-      src.connect(output());
+      const { out, tail, hums } = voice(ac, src, effect);
+      out.connect(output());
+      const unplug = () => {
+        try { out.disconnect(); } catch (e) {}
+        hums.forEach((hum) => { try { hum.stop(); } catch (e) {} });
+      };
       let state = 'waiting';
-      src.onended = () => { state = 'done'; if (onEnd) onEnd(); };
+      let cut = false; // stopped by hand: no ringing on
+      src.onended = () => {
+        state = 'done';
+        if (cut || !tail) unplug(); else setTimeout(unplug, tail * 1000);
+        if (onEnd) onEnd();
+      };
       const go = () => {
         if (state !== 'waiting') return;
         state = 'playing';
@@ -962,7 +1052,8 @@
       if (ac.state === 'running') go(); else ac.resume().then(go).catch(() => {});
       return {
         stop() {
-          if (state === 'playing') { try { src.stop(); } catch (e) {} }
+          cut = true;
+          if (state === 'playing') { try { src.stop(); } catch (e) {} } else unplug();
           state = 'done';
         },
         loop(on) { src.loop = on; }, // switched off mid-play, the sound runs to its end and stops
@@ -1277,7 +1368,7 @@
       el.addEventListener('pointerdown', (e) => {
         if (booting || e.button > 0) return;
         el.classList.add('hit'); // pressed look (iOS ignores :active on its own)
-        if (editing || moving >= 0 || guess || !pads[i].hasSound) return;
+        if (editing || moving >= 0 || !pads[i].hasSound) return;
         const starting = !playing[i];
         play(i);
         buzz();
@@ -1294,8 +1385,8 @@
       }));
       el.addEventListener('click', (e) => {
         if (booting) return;
-        if (guess) pick(i);
-        else if (combo) comboTap(i);
+        if (el.dataset.dragged) { delete el.dataset.dragged; return; } // the end of a drag, not a tap
+        if (combo) comboTap(i);
         else if (moving >= 0) finishMove(i);
         else if (editing || !pads[i].hasSound) edit(i);
         else if (e.detail === 0) play(i); // keyboard Enter/Space
@@ -1303,32 +1394,75 @@
     });
     document.addEventListener('touchstart', () => {}, { passive: true }); // lets :active work on iOS buttons
 
+    // Edit mode: drag a pad onto another one and they trade places.
+    let padDrag = null; // { i, x, y, moved, over }: the pad being dragged, where the press began, the pad under it
+    function padUnder(x, y, except) {
+      for (let k = 0; k < boardSize; k++) {
+        if (k === except) continue;
+        const r = padEls[k].getBoundingClientRect();
+        if (x >= r.left && x <= r.right && y >= r.top && y <= r.bottom) return k;
+      }
+      return -1;
+    }
+    padEls.forEach((el, i) => {
+      el.addEventListener('pointerdown', (e) => {
+        if (!editing || booting || combo || moving >= 0 || e.button > 0) return;
+        padDrag = { i, x: e.clientX, y: e.clientY, moved: false, over: -1 };
+        try { el.setPointerCapture(e.pointerId); } catch (err) {} // keeps the drag going off the pad
+      });
+      el.addEventListener('pointermove', (e) => {
+        if (!padDrag || padDrag.i !== i) return;
+        const dx = e.clientX - padDrag.x, dy = e.clientY - padDrag.y;
+        if (!padDrag.moved && Math.hypot(dx, dy) < 10) return; // a tap that wobbled
+        padDrag.moved = true;
+        el.classList.add('dragging');
+        el.style.translate = dx + 'px ' + dy + 'px';
+        const over = padUnder(e.clientX, e.clientY, i);
+        if (over === padDrag.over) return;
+        if (padDrag.over >= 0) padEls[padDrag.over].classList.remove('target');
+        if (over >= 0) padEls[over].classList.add('target');
+        padDrag.over = over;
+      });
+      ['pointerup', 'pointercancel'].forEach((type) => el.addEventListener(type, () => {
+        if (!padDrag || padDrag.i !== i) return;
+        const { moved, over } = padDrag;
+        padDrag = null;
+        el.classList.remove('dragging');
+        el.style.translate = '';
+        if (over >= 0) padEls[over].classList.remove('target');
+        if (!moved) return;
+        el.dataset.dragged = '1';
+        setTimeout(() => { delete el.dataset.dragged; }, 0);
+        if (type === 'pointerup' && over >= 0) swap(i, over);
+      }));
+    });
+
     els.photo.addEventListener('click', () => {
-      if (booting || guess || combo) return;
+      if (booting || combo) return;
       if (editing) changePhoto(); else playRandom();
     });
     els.photo.addEventListener('animationend', (e) => { if (e.animationName === 'jump') els.photo.classList.remove('jump'); });
-    // the cats blink now and then while nothing is playing
+    // the cats blink every second or three while nothing is playing, sometimes twice in a row
+    const shutEyes = (ms) => { els.photo.classList.add('blink'); setTimeout(() => els.photo.classList.remove('blink'), ms); };
     (function blink() {
       setTimeout(() => {
         if (!reducedMotion.matches && !els.photo.classList.contains('dancing') && document.visibilityState === 'visible') {
-          els.photo.classList.add('blink');
-          setTimeout(() => els.photo.classList.remove('blink'), 140);
+          shutEyes(140);
+          if (Math.random() < 0.3) setTimeout(() => shutEyes(120), 290);
         }
         blink();
-      }, 2500 + Math.random() * 3500);
+      }, 1200 + Math.random() * 1800);
     })();
 
     document.addEventListener('keydown', (e) => {
       if (document.querySelector('dialog[open]') || e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
       if (e.key === 'Escape') {
-        if (guess) endGuess(true);
-        else if (combo) endCombo();
+        if (combo) endCombo();
         else if (moving >= 0) { endMove(); toast(''); }
         else stopAll();
         return;
       }
-      if (editing || moving >= 0 || guess || e.key.length !== 1) return;
+      if (editing || moving >= 0 || e.key.length !== 1) return;
       const i = KEYS.indexOf(e.key.toLowerCase()); // 1-9 and 0 are pads 1-10, then the letter rows
       if (i < 0 || i >= boardSize || !pads[i].hasSound) return;
       play(i);
@@ -1343,14 +1477,13 @@
         if (!me && !store.get('asked')) { store.set('asked', '1'); await askName(); } // once: whose phone is this?
       }
       editing = !editing;
-      if (guess) endGuess(false);
       if (editing) stopAll(); // pads can't be tapped to stop while editing
       else { endMove(); combo = null; }
       document.body.classList.toggle('editing', editing);
       els.editToggle.textContent = editing ? '✓ done' : '✎ edit sounds';
       if (booting) return; // the board failed to load, so leave the pads and the retry message alone
       renderAll();
-      toast(editing ? 'tap a pad to change it' : '');
+      toast(editing ? 'tap a pad to change it, or drag it to move it' : '');
     });
 
     function renderSolo() { els.solo.setAttribute('aria-pressed', String(solo)); }
@@ -1361,14 +1494,33 @@
       toast(solo ? 'a new sound now stops the others' : 'sounds can play over each other');
     });
 
+    // the voice button shows the voice in use and opens the list of them
+    FX.forEach(([name, icon]) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'chip';
+      b.dataset.fx = name;
+      b.textContent = icon + ' ' + name;
+      els.voiceList.append(b);
+    });
     function renderFx() {
       els.fx.textContent = FX.find(([name]) => name === fx)[1];
       els.fx.setAttribute('aria-label', 'voice: ' + fx);
+      els.fx.hidden = !fxShown;
+      els.voiceList.querySelectorAll('.chip').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.fx === fx)));
     }
-    els.fx.addEventListener('click', () => {
-      fx = FX[(FX.findIndex(([name]) => name === fx) + 1) % FX.length][0];
+    function setFx(name) {
+      fx = name;
       store.set('fx', fx === 'normal' ? null : fx);
       renderFx();
+    }
+    els.fx.addEventListener('click', () => els.voices.showModal());
+    els.voicesDone.addEventListener('click', () => els.voices.close());
+    els.voiceList.addEventListener('click', (e) => {
+      const b = e.target.closest('.chip');
+      if (!b) return;
+      setFx(b.dataset.fx);
+      els.voices.close();
       toast(fx === 'normal' ? 'back to normal voices' : 'everything plays ' + fx + ' now');
     });
 
@@ -1386,7 +1538,6 @@
       });
       if (text && !stay) setTimeout(() => { if (mine === toastId) els.status.textContent = ''; }, actions.length ? 8000 : 3500);
     }
-    const flash = (el, name, ms = 350) => { el.classList.add(name); setTimeout(() => el.classList.remove(name), ms); };
 
     const validSize = (n) => (SIZES.includes(n) ? n : 8);
 
@@ -1472,7 +1623,7 @@
     // Picks up what the other phone changed when the app comes back to the front.
     let refreshedAt = 0;
     let refreshing = false;
-    const busyElsewhere = () => moving >= 0 || !!guess || !!combo || !!document.querySelector('dialog[open]');
+    const busyElsewhere = () => moving >= 0 || !!padDrag || !!combo || !!document.querySelector('dialog[open]');
     async function refresh(now) {
       if (booting || refreshing || busyElsewhere() || (!now && Date.now() - refreshedAt < REFRESH_MS)) return;
       refreshing = true;
@@ -1653,7 +1804,23 @@
       els.themeBtn.textContent = '🎨 colours: ' + THEMES.find(([name]) => name === theme)[1];
       els.nameBtn.textContent = '👤 your name: ' + (me || 'not set');
       els.daysBtn.textContent = '🎂 special days' + (days.length ? ' (' + days.length + ')' : '');
+      els.fxToggle.textContent = '🎙 voice button: ' + (fxShown ? 'shown' : 'hidden');
+      els.darkToggle.textContent = '🌙 dark mode: ' + (dark ? 'on' : 'off');
+      document.documentElement.classList.toggle('dark', dark);
+      els.themeColor.content = dark ? '#25222d' : '#ffffff';
     }
+    els.fxToggle.addEventListener('click', () => {
+      fxShown = !fxShown;
+      store.set('fxHidden', fxShown ? null : '1');
+      if (!fxShown) setFx('normal'); // nothing stays in a voice with no button to change it back
+      renderFx();
+      renderSettings();
+    });
+    els.darkToggle.addEventListener('click', () => {
+      dark = !dark;
+      store.set('dark', dark ? '1' : null);
+      renderSettings();
+    });
     els.settingsBtn.addEventListener('click', () => {
       els.settingsMsg.textContent = '';
       renderSettings();
@@ -1751,45 +1918,6 @@
         els.daysMsg.textContent = 'couldn’t save: ' + errText(e);
       }
       els.daysSave.disabled = false;
-    });
-
-    // ---------- guess the sound ----------
-    // One sound plays without showing which pad it was; tap the pad you think it is.
-    function hearGuess() {
-      stopPreview();
-      preview = startBuffer(pads[guess.answer].buffer, null, fx);
-    }
-    function endGuess(reveal) {
-      if (!guess) return;
-      const { answer } = guess;
-      guess = null;
-      stopPreview();
-      if (reveal) flash(padEls[answer], 'answer', 1400);
-      toast(reveal ? 'that was ' + title(answer) : '');
-    }
-    function pick(i) {
-      const { answer } = guess;
-      if (i !== answer) {
-        streak = 0;
-        flash(padEls[i], 'wrong');
-        endGuess(true);
-        toast('nope, that was ' + title(answer));
-        return;
-      }
-      streak++;
-      endGuess(false);
-      celebrate(padEls[i], 'stars', 6);
-      toast(streak > 1 ? 'yes! ♡ ' + streak + ' in a row' : 'yes! ♡');
-    }
-    els.guess.addEventListener('click', () => {
-      if (booting) return;
-      if (guess) { endGuess(true); return; }
-      const ready = readyPads();
-      if (ready.length < 2) { toast('add a couple of sounds first'); return; }
-      stopAll();
-      guess = { answer: anyOf(ready) };
-      hearGuess();
-      toast('which one was that? tap it.', { stay: true, actions: [{ text: 'again', run: hearGuess }, { text: 'give up', run: () => endGuess(true) }] });
     });
 
     // ---------- combos ----------
@@ -1953,17 +2081,13 @@
     }
 
     // The pad picked in the editor trades places with pad j.
-    async function finishMove(j) {
+    function finishMove(j) {
       const i = moving;
       endMove();
-      if (i === j) { toast(''); return; }
-      toast('moving…', { stay: true });
-      try {
-        await write('swapSlots', { a: i, b: j });
-      } catch (e) {
-        toast('couldn’t move it: ' + errText(e));
-        return;
-      }
+      if (i === j) toast(''); else swap(i, j);
+    }
+
+    function swapHere(i, j) {
       stopPad(i);
       stopPad(j);
       [pads[i], pads[j]] = [pads[j], pads[i]];
@@ -1974,7 +2098,18 @@
       });
       store.set('seen', JSON.stringify(seen));
       loadVisible();
-      toast('moved ♡');
+    }
+
+    // Two pads trade places: here straight away, then on the server. If the server says no, they go back.
+    async function swap(i, j) {
+      swapHere(i, j);
+      try {
+        await write('swapSlots', { a: i, b: j });
+        toast('moved ♡');
+      } catch (e) {
+        swapHere(i, j);
+        toast('couldn’t move it: ' + errText(e));
+      }
     }
 
     // ---------- editor ----------
